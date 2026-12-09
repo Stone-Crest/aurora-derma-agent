@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora clinic assistant: test page</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 640px; margin: 0 auto; padding: 16px; }
+  #log { border: 1px solid #ccc; border-radius: 8px; height: 55vh; overflow-y: auto; padding: 12px; background: #fafafa; }
+  .msg { margin: 8px 0; padding: 8px 12px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; }
+  .you { background: #d9ecff; margin-left: auto; }
+  .bot { background: #fff; border: 1px solid #ddd; }
+  .note { color: #666; font-size: 13px; text-align: center; }
+  form { display: flex; gap: 8px; margin-top: 12px; }
+  input[type=text] { flex: 1; padding: 10px; border-radius: 8px; border: 1px solid #aaa; }
+  button { padding: 10px 16px; border-radius: 8px; border: 0; background: #1a6b5a; color: #fff; cursor: pointer; }
+  button.secondary { background: #666; }
+  .settings { display: flex; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+  .settings input { flex: 1; padding: 6px; }
+</style>
+</head>
+<body>
+<h2>Aurora Skin &amp; Hair Clinic: test chat</h2>
+<div class="settings">
+  <input id="api" value="http://127.0.0.1:8000" aria-label="API address">
+  <input id="key" placeholder="x-api-key (leave empty locally)" aria-label="API key">
+</div>
+<div id="log"></div>
+<p class="note" id="status">Not verified. AI assistant: it cannot diagnose or prescribe. Emergency: call 112.</p>
+<form id="form">
+  <input id="text" type="text" placeholder="Type a message" autocomplete="off" aria-label="Message">
+  <button type="submit">Send</button>
+  <button type="button" class="secondary" id="reset">New chat</button>
+</form>
+<script>
+  const log = document.getElementById("log"), text = document.getElementById("text");
+  const status = document.getElementById("status");
+  let sessionId = sessionStorage.getItem("sid") || null;
+
+  function add(role, content) {
+    const div = document.createElement("div");
+    div.className = "msg " + role;
+    div.textContent = content;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    return div;
+  }
+  function headers() {
+    const h = { "Content-Type": "application/json" };
+    const k = document.getElementById("key").value.trim();
+    if (k) h["x-api-key"] = k;
+    return h;
+  }
+  document.getElementById("form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const message = text.value.trim();
+    if (!message) return;
+    text.value = "";
+    add("you", message);
+    const wait = add("bot", "...");
+    try {
+      const res = await fetch(document.getElementById("api").value + "/chat", {
+        method: "POST", headers: headers(), body: JSON.stringify({ message, session_id: sessionId })
+      });
+      const data = await res.json();
+      if (!res.ok) { wait.textContent = data.detail || "Something went wrong."; return; }
+      sessionId = data.session_id;
+      sessionStorage.setItem("sid", sessionId);
+      wait.textContent = data.answer;
+      status.textContent = data.verified ? "Verified: " + data.phone_masked : "Not verified. AI assistant: it cannot diagnose or prescribe. Emergency: call 112.";
+    } catch (err) {
+      wait.textContent = "Could not reach the server. If it was asleep, wait 30 seconds and try again.";
+    }
+  });
+  document.getElementById("reset").addEventListener("click", async () => {
+    if (sessionId) {
+      fetch(document.getElementById("api").value + "/reset", { method: "POST", headers: headers(), body: JSON.stringify({ session_id: sessionId }) }).catch(() => {});
+    }
+    sessionId = null; sessionStorage.removeItem("sid"); log.innerHTML = "";
+    status.textContent = "Not verified. AI assistant: it cannot diagnose or prescribe. Emergency: call 112.";
+  });
+</script>
+</body>
+</html>

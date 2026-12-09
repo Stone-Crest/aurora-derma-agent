@@ -1,0 +1,40 @@
+[project]
+name = "aurora-derma"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Parag Choudhary", email = "paragchoudhary9179@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "chromadb>=1.5.9",
+    "fastapi>=0.162.0",
+    "gradio>=6.31.0",
+    "httpx>=0.27.0",
+    "langchain>=1.4.7",
+    "langchain-chroma>=1.1.0",
+    "langchain-community>=0.4.2",
+    "langchain-openai>=1.7.3",
+    "langchain-text-splitters>=1.1.3",
+    "openai>=3.41.0",
+    "pydantic>=2.14.2",
+    "python-dateutil>=3.0.0",
+    "python-dotenv>=1.2.4",
+    "tzdata>=2026.6",
+    "uvicorn>=0.54.0",
+]
+
+[project.scripts]
+aurora-derma = "aurora_derma:main"
+
+[build-system]
+requires = ["uv_build>=0.12.8,<0.13.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "ipykernel>=7.4.0",
+    "jupyter>=1.1.1",
+    "pytest>=9.2.0",
+]

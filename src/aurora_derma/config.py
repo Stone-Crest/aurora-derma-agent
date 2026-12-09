@@ -1,0 +1,78 @@
+"""Settings read from environment variables (and a .env file). No secret is ever written in code."""
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+load_dotenv()                        # .env in the folder you run from
+load_dotenv(PROJECT_ROOT / ".env")   # .env in the project root
+
+
+def _int(name, default):
+    try:
+        return int(os.getenv(name, default))
+    except ValueError:
+        return int(default)
+
+
+def _list(name, default):
+    return [item.strip() for item in os.getenv(name, default).split(",") if item.strip()]
+
+
+# --- Models -----------------------------------------------------------------
+CHAT_MODEL = os.getenv("CHAT_MODEL", "gpt-5-nano")
+EMBED_MODEL = os.getenv("EMBED_MODEL", "text-embedding-3-small")
+
+# --- Files ------------------------------------------------------------------
+KNOWLEDGE_BASE_DIR = Path(os.getenv("KNOWLEDGE_BASE_DIR", PROJECT_ROOT / "knowledge_base"))
+CLINIC_JSON_FILE = "aurora_clinic_structured_data.json"
+DATA_DIR = Path(os.getenv("DATA_DIR", PROJECT_ROOT / "data"))
+DB_PATH = str(DATA_DIR / "aurora.db")           # appointments, sessions and OTP codes
+VECTOR_DIR = str(DATA_DIR / "vector_db")        # rebuilt at every start
+
+# --- Security ---------------------------------------------------------------
+CHATBOT_API_KEY = os.getenv("CHATBOT_API_KEY", "")   # if set, /chat needs the x-api-key header
+ADMIN_KEY = os.getenv("ADMIN_KEY", "")               # if empty, the /admin endpoints are switched off
+ALLOWED_ORIGINS = _list("ALLOWED_ORIGINS", "*")      # restrict to the clinic's domain for a real client
+
+# --- OTP (mobile number verification) ---------------------------------------
+# "demo": no SMS is sent; the code is DEMO_OTP_CODE and the bot shows it. Fine for a portfolio demo only.
+# "sms":  a real code is sent through a sender you register (see otp.register_sms_sender).
+OTP_MODE = os.getenv("OTP_MODE", "demo").strip().lower()
+DEMO_OTP_CODE = "123456"
+_DEV_SECRET = "dev-only-change-me"
+OTP_SECRET = os.getenv("OTP_SECRET") or _DEV_SECRET
+OTP_TTL_SECONDS = 300
+OTP_MAX_ATTEMPTS = 5
+OTP_COOLDOWN_SECONDS = 45
+OTP_MAX_SENDS_PER_HOUR = 3          # per phone number
+OTP_MAX_PER_SESSION_PER_HOUR = 5
+OTP_MAX_PER_IP_PER_HOUR = 10
+VERIFIED_SESSION_MINUTES = 30
+
+# --- Chat limits ------------------------------------------------------------
+MAX_MESSAGE_CHARS = 1000
+MAX_HISTORY_MESSAGES = 30           # messages sent to the model (a booking needs about 18)
+STORED_HISTORY_MESSAGES = 60
+SESSION_TTL_HOURS = 24              # old sessions and OTP rows are deleted after this
+CHAT_PER_SESSION_PER_MINUTE = 20
+CHAT_PER_IP_PER_MINUTE = 60
+
+# --- Retrieval --------------------------------------------------------------
+SEARCH_TOP_K = 6
+DOC_INCLUSION_MAX_DISTANCE = 0.8    # cosine distance; chunks farther than this are dropped
+MAX_CONTEXT_CHARS = 6000
+
+
+def validate_for_startup():
+    """Called once when the server starts. Fails early with a clear message."""
+    problems = []
+    if not os.getenv("OPENAI_API_KEY"):
+        problems.append("OPENAI_API_KEY is missing (set it in .env or in Render's environment settings).")
+    if OTP_MODE not in ("demo", "sms"):
+        problems.append("OTP_MODE must be 'demo' or 'sms'.")
+    if OTP_MODE == "sms" and OTP_SECRET == _DEV_SECRET:
+        problems.append("OTP_MODE=sms needs a long random OTP_SECRET.")
+    if problems:
+        raise RuntimeError(" ".join(problems))

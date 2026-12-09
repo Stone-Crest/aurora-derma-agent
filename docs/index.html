@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Aurora Skin &amp; Hair Clinic, Indore (demo)</title>
+<meta name="description" content="Demo website for a dermatology clinic with an AI assistant that answers questions and books appointments.">
+<style>
+  :root { --accent: #1a6b5a; --accent-dark: #124c40; --ink: #1c1c1c; --muted: #5a6068; --line: #dde1e5; --soft: #f3f7f6; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); line-height: 1.55; }
+  a { color: var(--accent); }
+  .demo-bar { background: #fff7e0; color: #5c4a00; text-align: center; font-size: 13px; padding: 6px 12px; }
+  header.site { position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px; }
+  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 60px; }
+  .brand { font-weight: 700; font-size: 18px; color: var(--accent-dark); text-decoration: none; }
+  nav { display: flex; gap: 16px; font-size: 15px; }
+  nav a { text-decoration: none; color: var(--ink); }
+  nav a:hover { color: var(--accent); }
+  .btn { display: inline-block; padding: 11px 20px; border: 2px solid var(--accent); border-radius: 10px; background: var(--accent); color: #fff; font-size: 16px; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .btn:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+  .btn.ghost { background: #fff; color: var(--accent); }
+  .btn.ghost:hover { background: var(--soft); }
+  .hero { background: linear-gradient(180deg, var(--soft), #fff); padding: 48px 0 40px; }
+  .hero h1 { margin: 0 0 12px; font-size: clamp(28px, 5vw, 44px); line-height: 1.15; max-width: 16em; }
+  .hero p { max-width: 36em; font-size: 18px; color: var(--muted); margin: 0 0 24px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; }
+  section { padding: 40px 0; }
+  section.alt { background: var(--soft); }
+  h2 { margin: 0 0 8px; font-size: 26px; }
+  .lead { color: var(--muted); margin: 0 0 24px; max-width: 40em; }
+  .grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px; }
+  .card h3 { margin: 0 0 6px; font-size: 18px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15px; }
+  .steps { counter-reset: step; list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .steps li { counter-increment: step; background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 18px 18px 58px; position: relative; }
+  .steps li::before { content: counter(step); position: absolute; left: 16px; top: 16px; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; background: #fff; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 15px; }
+  th { background: var(--soft); }
+  td.price { white-space: nowrap; font-weight: 600; }
+  .note { font-size: 14px; color: var(--muted); margin-top: 10px; }
+  details { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { margin: 8px 0 0; color: var(--muted); }
+  footer.site { background: #12312b; color: #d9e6e2; padding: 32px 0 90px; font-size: 14px; }
+  footer.site a { color: #fff; }
+  .emergency { background: #fdecea; color: #7a1c12; border-radius: 10px; padding: 12px 16px; margin-bottom: 16px; }
+  :focus-visible { outline: 3px solid #ffbf47; outline-offset: 2px; }
+  @media (max-width: 640px) { nav { display: none; } .hero { padding-top: 32px; } }
+</style>
+</head>
+<body>
+<div class="demo-bar">Demo website with fictional clinic details, built by StoneCrest to show an AI booking assistant.</div>
+
+<header class="site">
+  <div class="wrap bar">
+    <a class="brand" href="#top">Aurora Skin &amp; Hair Clinic</a>
+    <nav aria-label="Main">
+      <a href="#services">Services</a>
+      <a href="#doctors">Doctors</a>
+      <a href="#prices">Prices</a>
+      <a href="#visit">Visit us</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <button class="btn" type="button" data-chat-send="I want to book an appointment">Book appointment</button>
+  </div>
+</header>
+
+<main id="top">
+  <div class="hero">
+    <div class="wrap">
+      <h1>Skin and hair care in Vijay Nagar, Indore</h1>
+      <p>Consultations for acne, pigmentation, hair loss, eczema, fungal infections and more, with two dermatologists. Ask a question or book a time in about a minute with our assistant.</p>
+      <div class="actions">
+        <button class="btn" type="button" data-chat-send="I want to book an appointment">Book an appointment</button>
+        <button class="btn ghost" type="button" data-chat-open>Ask a question</button>
+      </div>
+    </div>
+  </div>
+
+  <section id="how">
+    <div class="wrap">
+      <h2>How booking works</h2>
+      <p class="lead">No calls and no forms. You can book, change or cancel in the chat at any hour.</p>
+      <ol class="steps">
+        <li><strong>Tell us what you need</strong><br>Pick a day and whether it is a first visit or a follow-up.</li>
+        <li><strong>Choose a time</strong><br>The assistant shows only times that are really free.</li>
+        <li><strong>Confirm your number</strong><br>You get a one-time code, so only you can change your booking.</li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="services" class="alt">
+    <div class="wrap">
+      <h2>What we treat</h2>
+      <p class="lead">Every treatment plan is decided by the doctor after an examination.</p>
+      <div class="grid">
+        <div class="card"><h3>Acne and scars</h3><p>Medical treatment, skin-care advice, peels and scar procedures.</p></div>
+        <div class="card"><h3>Pigmentation</h3><p>Melasma, tan and dark patches, with sun protection built into every plan.</p></div>
+        <div class="card"><h3>Hair and scalp</h3><p>Hair fall and dandruff, with an examination and tests when needed.</p></div>
+        <div class="card"><h3>Eczema and allergies</h3><p>Finding triggers and planning a routine that keeps itching under control.</p></div>
+        <div class="card"><h3>Fungal infections</h3><p>Common and treatable. The full course of medicine matters.</p></div>
+        <div class="card"><h3>Children's skin</h3><p>Rashes, eczema and infections, mostly seen by Dr. Mehra.</p></div>
+        <div class="card"><h3>Warts, moles, skin tags</h3><p>Checked first, and removed at the clinic when suitable.</p></div>
+        <div class="card"><h3>Nails</h3><p>Fungal and ingrown nails and other nail changes.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="doctors">
+    <div class="wrap">
+      <h2>Our doctors</h2>
+      <div class="grid">
+        <div class="card">
+          <h3>Dr. Ananya Verma</h3>
+          <p><strong>MD, Dermatology, Venereology &amp; Leprosy</strong><br>Senior consultant. Acne and scars, pigmentation, hair loss, eczema, psoriasis and cosmetic dermatology.</p>
+        </div>
+        <div class="card">
+          <h3>Dr. Rohit Mehra</h3>
+          <p><strong>MD, Dermatology</strong><br>Children's skin, fungal infections, warts, skin allergies and nail disorders. Mon, Wed, Fri evenings and Saturday mornings.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="prices" class="alt">
+    <div class="wrap">
+      <h2>Fees and procedure prices</h2>
+      <p class="lead">Consultation fees are for the consultation only. Medicines, tests and procedures are charged separately.</p>
+      <div class="scroll">
+        <table>
+          <caption class="note" style="text-align:left;caption-side:top">Consultation</caption>
+          <tbody>
+            <tr><td>First consultation (in person)</td><td class="price">Rs. 700</td></tr>
+            <tr><td>Follow-up within 30 days</td><td class="price">Rs. 400</td></tr>
+            <tr><td>Follow-up after 30 days</td><td class="price">Rs. 600</td></tr>
+            <tr><td>Online video consultation</td><td class="price">Rs. 500</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <br>
+      <div class="scroll">
+        <table>
+          <caption class="note" style="text-align:left;caption-side:top">Procedures (price per session)</caption>
+          <thead><tr><th>Procedure</th><th>Usual sessions</th><th>Price</th></tr></thead>
+          <tbody>
+            <tr><td>Light chemical peel</td><td>4 to 6</td><td class="price">Rs. 1,800</td></tr>
+            <tr><td>Pigmentation peel</td><td>4 to 6</td><td class="price">Rs. 2,200</td></tr>
+            <tr><td>Medifacial / Hydrafacial</td><td>Monthly</td><td class="price">Rs. 2,500</td></tr>
+            <tr><td>Microneedling for scars</td><td>3 to 5</td><td class="price">Rs. 3,500</td></tr>
+            <tr><td>PRP hair therapy</td><td>4, one month apart</td><td class="price">Rs. 5,500</td></tr>
+            <tr><td>Laser hair reduction: upper lip</td><td>6 to 8</td><td class="price">Rs. 600</td></tr>
+            <tr><td>Laser hair reduction: underarms</td><td>6 to 8</td><td class="price">Rs. 1,200</td></tr>
+            <tr><td>Laser hair reduction: full legs</td><td>6 to 8</td><td class="price">Rs. 4,500</td></tr>
+            <tr><td>Wart removal</td><td>1 to 3</td><td class="price">from Rs. 1,500</td></tr>
+            <tr><td>Skin tag removal</td><td>1</td><td class="price">from Rs. 1,000</td></tr>
+            <tr><td>Narrowband UVB phototherapy</td><td>As advised</td><td class="price">Rs. 600</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The doctor may change the plan after examining you, so the final cost is confirmed at the clinic.</p>
+    </div>
+  </section>
+
+  <section id="visit">
+    <div class="wrap">
+      <h2>Visit us</h2>
+      <div class="grid">
+        <div class="card"><h3>Address</h3><p>2nd Floor, Shree Plaza, Scheme No. 54, Vijay Nagar, Indore, Madhya Pradesh 452010. Lift available. Basement parking, free for two hours.</p></div>
+        <div class="card">
+          <h3>Timings</h3>
+          <p>Monday to Friday: 10:00 AM to 2:00 PM and 5:00 PM to 8:00 PM<br>Saturday: 10:00 AM to 2:00 PM<br>Sunday and public holidays: closed</p>
+        </div>
+        <div class="card"><h3>Contact</h3><p>Phone / WhatsApp: <a href="tel:+919000000000">+91 90000 00000</a><br>Email: hello@aurora-clinic.example</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faq" class="alt">
+    <div class="wrap">
+      <h2>Common questions</h2>
+      <details><summary>Do I need an appointment?</summary><p>Appointments are recommended. Walk-ins are seen only if a slot is free.</p></details>
+      <details><summary>Can I cancel or change my booking?</summary><p>Yes, free up to 4 hours before the appointment. Ask the assistant, and you will need your booking ID and a one-time code sent to your mobile number.</p></details>
+      <details><summary>What should I bring?</summary><p>Previous prescriptions and reports, and the names of any creams or tablets you use. Come without makeup for a face concern.</p></details>
+      <details><summary>Do you treat children?</summary><p>Yes, mainly with Dr. Mehra.</p></details>
+      <details><summary>Is the assistant a doctor?</summary><p>No. It is an AI assistant for questions and bookings. It cannot diagnose or suggest medicines, and the doctor decides every treatment plan.</p></details>
+      <details><summary>Which payments do you accept?</summary><p>Cash, UPI and debit or credit cards.</p></details>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div class="emergency"><strong>Emergency?</strong> Swelling of the lips or face, trouble breathing, or a rash with high fever needs urgent care. Call 112 or go to the nearest hospital. This clinic is not an emergency service.</div>
+    <p>This is a demo website with fictional clinic details, built by StoneCrest as an example of an AI assistant for clinics. Patient details are used only for appointments.</p>
+  </div>
+</footer>
+
+<script src="widget.js" defer
+        data-api="http://127.0.0.1:8000"
+        data-name="Aurora Skin &amp; Hair Clinic"
+        data-color="#1a6b5a"
+        data-phone="+91 90000 00000"></script>
+<script>
+  // Buttons on the page open the chat. They look the widget up when clicked, so load order does not matter.
+  document.addEventListener("click", function (e) {
+    var btn = e.target.closest("[data-chat-send], [data-chat-open]");
+    if (!btn || !window.AuroraChat) { return; }
+    var text = btn.getAttribute("data-chat-send");
+    window.AuroraChat.open(text ? { send: text } : undefined);
+  });
+</script>
+</body>
+</html>

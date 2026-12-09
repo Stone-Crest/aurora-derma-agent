@@ -1,0 +1,87 @@
+{
+  "_note": "Fictional demo data. Replace with the real clinic's confirmed details.",
+  "clinic": {
+    "name": "Aurora Skin & Hair Clinic",
+    "city": "Indore",
+    "address": "2nd Floor, Shree Plaza, Scheme No. 54, Vijay Nagar, Indore, MP 452010",
+    "phone": "+91 90000 00000",
+    "email": "hello@aurora-clinic.example",
+    "timezone": "Asia/Kolkata"
+  },
+  "doctors": [
+    {
+      "id": "verma",
+      "name": "Dr. Ananya Verma",
+      "qualification": "MD Dermatology, Venereology & Leprosy",
+      "gender": "female",
+      "focus": ["acne", "acne scars", "pigmentation", "melasma", "hair loss", "eczema", "psoriasis", "cosmetic dermatology"],
+      "working_hours": {
+        "monday":    [["10:00", "14:00"], ["17:00", "20:00"]],
+        "tuesday":   [["10:00", "14:00"], ["17:00", "20:00"]],
+        "wednesday": [["10:00", "14:00"], ["17:00", "20:00"]],
+        "thursday":  [["10:00", "14:00"], ["17:00", "20:00"]],
+        "friday":    [["10:00", "14:00"], ["17:00", "20:00"]],
+        "saturday":  [["10:00", "14:00"]],
+        "sunday":    []
+      }
+    },
+    {
+      "id": "mehra",
+      "name": "Dr. Rohit Mehra",
+      "qualification": "MD Dermatology",
+      "gender": "male",
+      "focus": ["children's skin", "fungal infections", "warts", "skin allergies", "nail disorders"],
+      "working_hours": {
+        "monday":    [["17:00", "20:00"]],
+        "tuesday":   [],
+        "wednesday": [["17:00", "20:00"]],
+        "thursday":  [],
+        "friday":    [["17:00", "20:00"]],
+        "saturday":  [["10:00", "14:00"]],
+        "sunday":    []
+      }
+    }
+  ],
+  "appointment_rules": {
+    "slot_length_minutes": {
+      "first_visit": 30,
+      "follow_up": 15,
+      "procedure": 60,
+      "online": 15
+    },
+    "last_slot_ends_at_session_close": true,
+    "max_days_ahead": 30,
+    "min_notice_hours": 2,
+    "cancel_free_until_hours_before": 4,
+    "late_grace_minutes": 15,
+    "required_details": ["full_name", "phone", "date", "visit_type", "reason_brief"],
+    "holidays_2026": ["2026-11-08", "2026-11-09", "2026-11-10", "2026-12-25"]
+  },
+  "consultation_fees_inr": {
+    "first_visit": 700,
+    "follow_up_within_30_days": 400,
+    "follow_up_after_30_days": 600,
+    "online": 500
+  },
+  "treatments": [
+    {"name": "Light chemical peel", "category": "cosmetic", "price_inr": 1800, "unit": "per session", "sessions": "4 to 6", "downtime": "mild redness or peeling for 2 to 4 days", "duration_min": 30},
+    {"name": "Medifacial / Hydrafacial", "category": "cosmetic", "price_inr": 2500, "unit": "per session", "sessions": "monthly", "downtime": "none", "duration_min": 45},
+    {"name": "Laser hair reduction - underarms", "category": "laser", "price_inr": 1200, "unit": "per session", "sessions": "6 to 8", "downtime": "none", "duration_min": 20},
+    {"name": "Laser hair reduction - full legs", "category": "laser", "price_inr": 4500, "unit": "per session", "sessions": "6 to 8", "downtime": "none", "duration_min": 60},
+    {"name": "Laser hair reduction - upper lip", "category": "laser", "price_inr": 600, "unit": "per session", "sessions": "6 to 8", "downtime": "none", "duration_min": 15},
+    {"name": "PRP hair therapy", "category": "hair", "price_inr": 5500, "unit": "per session", "sessions": "4, one month apart", "downtime": "none", "duration_min": 60},
+    {"name": "Microneedling for scars", "category": "cosmetic", "price_inr": 3500, "unit": "per session", "sessions": "3 to 5", "downtime": "redness for 1 to 2 days", "duration_min": 45},
+    {"name": "Pigmentation peel", "category": "cosmetic", "price_inr": 2200, "unit": "per session", "sessions": "4 to 6", "downtime": "mild peeling", "duration_min": 30},
+    {"name": "Wart removal", "category": "minor procedure", "price_inr": 1500, "unit": "starting price, depends on number and size", "sessions": "1 to 3", "downtime": "small scab for a few days", "duration_min": 30},
+    {"name": "Skin tag removal", "category": "minor procedure", "price_inr": 1000, "unit": "starting price, depends on number", "sessions": "1", "downtime": "minimal", "duration_min": 20},
+    {"name": "Narrowband UVB phototherapy", "category": "medical", "price_inr": 600, "unit": "per session", "sessions": "as advised by doctor", "downtime": "none", "duration_min": 20}
+  ],
+  "policies": {
+    "payment_methods": ["cash", "UPI", "debit card", "credit card"],
+    "walk_ins": "Seen only if a slot is free. Not guaranteed.",
+    "online_consultation": "Available for follow-ups and simple concerns. First visit for a new problem is best in person.",
+    "refunds": "Procedure fees paid in advance are adjustable against a future session if cancelled 24 hours before. Consultation fees are not refundable once the consultation is done.",
+    "photos": "Do not send photos of private areas through chat. The doctor reviews photos in the clinic only."
+  },
+  "emergency_keywords": ["difficulty breathing", "swelling of lips", "swelling of face", "swelling of tongue", "blisters in mouth", "peeling in sheets", "high fever with rash", "chemical burn", "bleeding mole", "severe pain"]
+}

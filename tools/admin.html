@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora clinic: bookings</title>
+<style>
+  body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; color: #1c1c1c; }
+  h2 { margin: 0 0 12px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; margin-bottom: 12px; }
+  label { display: flex; flex-direction: column; font-size: 13px; gap: 2px; }
+  input[type=text], input[type=password], input[type=date] { padding: 6px; border: 1px solid #aaa; border-radius: 6px; }
+  button { padding: 8px 14px; border: 0; border-radius: 6px; background: #1a6b5a; color: #fff; cursor: pointer; }
+  button.secondary { background: #555; }
+  #msg { margin: 8px 0; font-size: 14px; }
+  .wrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #ddd; white-space: nowrap; }
+  th { background: #f2f2f2; position: sticky; top: 0; }
+  tr.cancelled td { color: #888; text-decoration: line-through; }
+  tr.day td { background: #e8f3f0; font-weight: 600; text-decoration: none; }
+</style>
+</head>
+<body>
+<h2>Aurora Skin &amp; Hair Clinic: bookings</h2>
+<div class="bar">
+  <label>Server <input id="api" type="text" value="http://127.0.0.1:8000" size="28"></label>
+  <label>Admin key <input id="key" type="password" size="22" autocomplete="off"></label>
+  <label>From <input id="from" type="date"></label>
+  <label>To <input id="to" type="date"></label>
+  <label><span>Cancelled</span><input id="cancelled" type="checkbox" checked></label>
+  <button id="load">Show bookings</button>
+  <button id="csv" class="secondary" disabled>Download CSV</button>
+</div>
+<div id="msg">Type the admin key (it is kept only in this page) and press Show bookings.</div>
+<div class="wrap"><table id="table"></table></div>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const columns = ["id", "date", "weekday", "start_time", "end_time", "doctor", "patient_name", "phone", "visit_type", "reason_brief", "status", "created_at"];
+  let rows = [];
+
+  function iso(d) { return d.toISOString().slice(0, 10); }
+  const today = new Date();
+  $("from").value = iso(today);
+  $("to").value = iso(new Date(today.getTime() + 14 * 86400000));
+
+  function render() {
+    const table = $("table");
+    table.replaceChildren();
+    if (!rows.length) return;
+    const head = table.insertRow();
+    ["Date", "Time", "Doctor", "Patient", "Phone", "Visit", "Reason", "Status", "ID"].forEach((t) => {
+      const th = document.createElement("th");
+      th.textContent = t;
+      head.appendChild(th);
+    });
+    let lastDate = null;
+    rows.forEach((r) => {
+      if (r.date !== lastDate) {
+        lastDate = r.date;
+        const dayRow = table.insertRow();
+        dayRow.className = "day";
+        const cell = dayRow.insertCell();
+        cell.colSpan = 9;
+        cell.textContent = r.weekday + " " + r.date;
+      }
+      const tr = table.insertRow();
+      if (r.status === "cancelled") tr.className = "cancelled";
+      [r.date, r.start_time + " to " + r.end_time, r.doctor, r.patient_name, r.phone,
+       r.visit_type.replace("_", " "), r.reason_brief, r.status, r.id].forEach((v) => {
+        tr.insertCell().textContent = v;      // textContent, never innerHTML: patient text must not run as code
+      });
+    });
+  }
+
+  function csvText() {
+    const esc = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    return [columns.join(",")].concat(rows.map((r) => columns.map((c) => esc(r[c])).join(","))).join("\n");
+  }
+
+  $("load").addEventListener("click", async () => {
+    const params = new URLSearchParams({ date: $("from").value, to: $("to").value, include_cancelled: $("cancelled").checked });
+    $("msg").textContent = "Loading...";
+    try {
+      const res = await fetch($("api").value + "/admin/appointments?" + params, { headers: { "x-admin-key": $("key").value } });
+      const data = await res.json();
+      if (!res.ok) { $("msg").textContent = data.detail || "Something went wrong."; rows = []; render(); return; }
+      rows = data.appointments;
+      const booked = rows.filter((r) => r.status === "booked").length;
+      $("msg").textContent = rows.length + " bookings (" + booked + " booked, " + (rows.length - booked) + " cancelled) from " + data.from + " to " + data.to;
+      $("csv").disabled = !rows.length;
+      render();
+    } catch (e) {
+      $("msg").textContent = "Could not reach the server.";
+    }
+  });
+
+  $("csv").addEventListener("click", () => {
+    const blob = new Blob(["\ufeff" + csvText()], { type: "text/csv;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "bookings_" + $("from").value + "_to_" + $("to").value + ".csv";
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+</script>
+</body>
+</html>
