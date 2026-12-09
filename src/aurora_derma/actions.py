@@ -3,6 +3,8 @@
 - The phone number used for booking, cancelling and rescheduling is the session's OTP-verified number.
   The model cannot supply a different one.
 - Without a verified number these actions return an error and change nothing."""
+import re
+
 from . import config, otp, ratelimit
 from .bookings import book_slot_core, cancel_booking_core, reschedule_booking_core
 from .clinic import normalize_phone, now_ist
@@ -54,10 +56,31 @@ def not_verified():
                        "call send_otp, and wait for them to enter the code. Then try again."}
 
 
+PLACEHOLDERS = {"", "-", "--", "?", "na", "n/a", "none", "null", "nil", "unknown", "not specified", "unspecified",
+                "not provided", "not given", "tbd", "patient", "name", "reason"}
+
+
+def missing_booking_details(full_name, reason_brief):
+    """What the patient has not really told us yet (placeholders the model might make up count as missing)."""
+    missing = []
+    name = " ".join(str(full_name or "").split())
+    if name.lower() in PLACEHOLDERS or len(name) < 2 or not re.search(r"[A-Za-z\u0900-\u097F]", name):
+        missing.append("the patient's full name")
+    if " ".join(str(reason_brief or "").split()).lower() in PLACEHOLDERS:
+        missing.append("a brief reason for the visit")
+    return missing
+
+
 def book_action(session, full_name, date_str, time_str, visit_type, doctor, reason_brief,
                 confirm_same_day=False, now=None, db_path=None):
     if not session.is_verified(now):
         return not_verified()
+    missing = missing_booking_details(full_name, reason_brief)
+    if missing:
+        return {"booked": False, "reason": "missing_details", "missing": missing,
+                "message": "Ask the patient only for " + " and ".join(missing) + ", and do not guess or invent it. "
+                           "When they answer, call book_slot again. Their mobile number is still verified, "
+                           "so do not send another code."}
     return book_slot_core(full_name, session.verified_phone, date_str, time_str, visit_type, doctor,
                           reason_brief, confirm_same_day, now=now, db_path=db_path)
 

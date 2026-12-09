@@ -222,3 +222,25 @@ def test_otp_send_limits_per_session():
         phone = f"98765432{i:02d}"                   # different numbers, so only the session limit applies
         results.append(send_otp_action(s, phone, NOW, db))
     assert all(r["sent"] for r in results[:-1]) and results[-1]["reason"] == "too_many_requests"
+
+
+def test_missing_name_or_reason_is_asked_for_not_invented():
+    db = fresh_db()
+    s = verified_session(db)
+    for name, reason, expected in [
+        ("Rahul Sharma", "", "reason"),
+        ("Rahul Sharma", "not specified", "reason"),
+        ("Rahul Sharma", "N/A", "reason"),
+        ("", "acne", "name"),
+        ("unknown", "acne", "name"),
+    ]:
+        r = book_action(s, name, "2026-11-04", "17:30", "first_visit", "verma", reason, now=NOW, db_path=db)
+        assert r["reason"] == "missing_details" and expected in " ".join(r["missing"]), (name, reason, r)
+        assert "do not send another code" in r["message"]
+    with get_conn(db) as conn:
+        assert conn.execute("SELECT COUNT(*) FROM appointments").fetchone()[0] == 0
+
+    # the number is still verified, so answering the missing question completes the booking with no new code
+    assert s.is_verified(NOW)
+    done = book_action(s, "Rahul Sharma", "2026-11-04", "17:30", "first_visit", "verma", "hair fall", now=NOW, db_path=db)
+    assert done["booked"]
