@@ -8,6 +8,14 @@ PROJECT_ROOT = Path(__file__).resolve().parents[2]
 load_dotenv()                        # .env in the folder you run from
 load_dotenv(PROJECT_ROOT / ".env")   # .env in the project root
 
+# A key pasted into Render with a trailing space, a line break or quotation marks makes OpenAI calls fail with
+# a vague "Connection error". Clean those ends up (the key itself is never printed or logged).
+_raw_key = os.getenv("OPENAI_API_KEY", "")
+_clean_key = _raw_key.strip().strip("\"'").strip()
+KEY_WAS_CLEANED = bool(_raw_key) and _clean_key != _raw_key
+if _clean_key:
+    os.environ["OPENAI_API_KEY"] = _clean_key
+
 
 def _int(name, default):
     try:
@@ -68,8 +76,17 @@ MAX_CONTEXT_CHARS = 6000
 def validate_for_startup():
     """Called once when the server starts. Fails early with a clear message."""
     problems = []
-    if not os.getenv("OPENAI_API_KEY"):
+    key = os.getenv("OPENAI_API_KEY", "")
+    if not key:
         problems.append("OPENAI_API_KEY is missing (set it in .env or in Render's environment settings).")
+    elif any(ch.isspace() for ch in key):
+        problems.append("OPENAI_API_KEY contains a space or line break inside it. Paste only the key, on one line.")
+    else:
+        if KEY_WAS_CLEANED:
+            print("Warning: OPENAI_API_KEY had spaces, a line break or quotation marks around it. "
+                  "They were removed, but please fix the value in your environment settings.")
+        if not key.startswith("sk-"):
+            print("Warning: OPENAI_API_KEY does not start with 'sk-'. Check that you pasted the whole key.")
     if OTP_MODE not in ("demo", "sms"):
         problems.append("OTP_MODE must be 'demo' or 'sms'.")
     if OTP_MODE == "sms" and OTP_SECRET == _DEV_SECRET:

@@ -4,6 +4,7 @@ The index is built in a background thread when the server starts, so the port op
 import os
 import shutil
 import threading
+import time
 from pathlib import Path
 
 from langchain_chroma import Chroma
@@ -91,12 +92,27 @@ def markdown_chunks(directory):
     return chunks
 
 
+def error_chain(e):
+    """'APIConnectionError <- LocalProtocolError': the kinds of errors only, never their text (it can contain the key)."""
+    names, seen = [], set()
+    while e is not None and id(e) not in seen and len(names) < 5:
+        seen.add(id(e))
+        names.append(type(e).__name__)
+        e = e.__cause__ or e.__context__
+    return " <- ".join(names)
+
+
 class KnowledgeIndex:
+    MAX_ATTEMPTS = 6
+
     def __init__(self):
         self._store = None
+        self._thread = None
+        self._lock = threading.Lock()
         self.ready = threading.Event()
         self.error = None
         self.count = 0
+        self.retry_delay = 5            # seconds; doubles each attempt, up to 60
 
     def build(self):
         embeddings = OpenAIEmbeddings(model=config.EMBED_MODEL, timeout=30, max_retries=1)
@@ -113,15 +129,32 @@ class KnowledgeIndex:
         self.ready.set()
         print(f"Knowledge index ready: {self.count} documents")
 
-    def _build_safely(self):
-        try:
-            self.build()
-        except Exception as e:
-            self.error = repr(e)
-            print(f"Knowledge index failed to build: {e!r}")
+    def _build_with_retries(self):
+        delay = self.retry_delay
+        for attempt in range(1, self.MAX_ATTEMPTS + 1):
+            try:
+                self.build()
+                self.error = None
+                return
+            except Exception as e:
+                self.error = f"{error_chain(e)} (attempt {attempt} of {self.MAX_ATTEMPTS})"
+                print(f"Knowledge index failed to build: {self.error}")
+                if attempt == self.MAX_ATTEMPTS:
+                    return
+                time.sleep(delay)
+                delay = min(delay * 2, 60)
 
     def start_background(self):
-        threading.Thread(target=self._build_safely, daemon=True, name="knowledge-index").start()
+        """Builds the index in a thread. Does nothing if it is ready or already being built."""
+        with self._lock:
+            if self.ready.is_set() or (self._thread is not None and self._thread.is_alive()):
+                return
+            self._thread = threading.Thread(target=self._build_with_retries, daemon=True, name="knowledge-index")
+            self._thread.start()
+
+    def ensure_started(self):
+        """Called when a visitor writes while the index is not ready: restarts a build that gave up."""
+        self.start_background()
 
     def search(self, query, k=None):
         if not self.ready.is_set():

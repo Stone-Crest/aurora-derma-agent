@@ -79,9 +79,8 @@ def chat(req: ChatRequest, request: Request, x_api_key: str | None = Header(defa
     if config.CHATBOT_API_KEY and not _same(x_api_key, config.CHATBOT_API_KEY):
         raise HTTPException(status_code=401, detail="Invalid API key.")
     if not INDEX.ready.is_set():
-        detail = "The assistant could not start. Please call the clinic." if INDEX.error else \
-                 "The assistant is waking up. Please try again in a few seconds."
-        raise HTTPException(status_code=503, detail=detail)
+        INDEX.ensure_started()          # if an earlier attempt gave up, try again now
+        raise HTTPException(status_code=503, detail="The assistant is waking up. Please try again in a few seconds.")
     try:
         return handle_chat(req.message, req.session_id, _client_ip(request), run_agent)
     except RateLimited:
