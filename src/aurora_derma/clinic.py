@@ -1,4 +1,5 @@
 """Clinic facts from the JSON knowledge base, plus small helpers used everywhere. No network, no LLM."""
+
 import json
 import re
 from contextvars import ContextVar
@@ -17,8 +18,10 @@ def _load_clinic():
         with open(path, "r", encoding="utf-8") as f:
             return json.load(f)
     except FileNotFoundError:
-        raise RuntimeError(f"Couldn't find {path}. Put {config.CLINIC_JSON_FILE} in the knowledge_base folder "
-                           f"or set KNOWLEDGE_BASE_DIR.")
+        raise RuntimeError(
+            f"Couldn't find {path}. Put {config.CLINIC_JSON_FILE} in the knowledge_base folder "
+            f"or set KNOWLEDGE_BASE_DIR."
+        )
     except json.JSONDecodeError as e:
         raise RuntimeError(f"{path} isn't valid JSON ({e}). Check for a missing comma, quote or bracket.")
 
@@ -44,7 +47,7 @@ MAX_DAYS_AHEAD = RULES["max_days_ahead"]
 MIN_NOTICE = timedelta(hours=RULES["min_notice_hours"])
 FREE_CANCEL_WINDOW = timedelta(hours=RULES["cancel_free_until_hours_before"])
 FEES = CLINIC["consultation_fees_inr"]
-SLOT_STEP_MINUTES = 15   # appointments can start every 15 minutes
+SLOT_STEP_MINUTES = 15  # appointments can start every 15 minutes
 
 VisitType = Literal[VISIT_TYPES]
 DoctorId = Literal[tuple(DOCTORS)]

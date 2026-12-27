@@ -1,4 +1,5 @@
 """SQLite storage: appointments, chat sessions and OTP codes. Every write that must be atomic uses transaction()."""
+
 import sqlite3
 from contextlib import closing, contextmanager
 from pathlib import Path
@@ -19,6 +20,9 @@ def get_conn(db_path=None):
 def transaction(db_path=None):
     """BEGIN IMMEDIATE takes the write lock up front, so 'check the slot is free' and
     'insert the booking' happen as one atomic step even when two chats book at once."""
+    if isinstance(db_path, sqlite3.Connection):
+        yield db_path
+        return
     conn = get_conn(db_path)
     try:
         conn.execute("BEGIN IMMEDIATE")
@@ -77,3 +81,5 @@ def init_db(db_path=None):
             );
             CREATE INDEX IF NOT EXISTS otp_phone_time ON otp_codes (phone, created_at);
         """)
+        if "flow" not in {r["name"] for r in conn.execute("PRAGMA table_info(sessions)")}:
+            conn.execute("ALTER TABLE sessions ADD COLUMN flow TEXT NOT NULL DEFAULT '{}'")

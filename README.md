@@ -1,105 +1,41 @@
-# Aurora derma agent: backend
+# Aurora clinic assistant
 
-FastAPI backend for the clinic assistant. Answers questions from the knowledge base, books, cancels and reschedules
-appointments, and only does so for a mobile number verified by a one-time code.
+For the existing GitHub Pages and Render setup, see [DEPLOY.md](DEPLOY.md).
 
-## What is in this folder
+The guided preview runs on one computer and saves fictional appointments in SQLite. The optional AI mode uses OpenAI and Chroma for clinic questions and tool selection. Both modes use the same server-controlled booking, rescheduling and cancellation flow.
 
-```
-src/aurora_derma/
-  config.py        settings from .env
-  clinic.py        clinic facts from the JSON, date/phone helpers, one clock
-  db.py            SQLite tables: appointments, sessions, otp_codes
-  schedule.py      free slots (Python decides, never the model)
-  bookings.py      book, cancel, reschedule, fees
-  otp.py           send and check one-time codes (demo mode and sms mode)
-  sessions.py      server-side chat sessions (history and who is verified)
-  actions.py       the verification gate: book/cancel/reschedule only for the verified number
-  guardrails.py    emergency check, no-medicine check, no unconfirmed-booking claims
-  prompts.py       system prompt
-  knowledge.py     builds the search index from knowledge_base/
-  tools.py         the tools the model can call
-  agent.py         the model + tools loop
-  chat_service.py  one chat turn (code interception, guardrails, saving)
-  ratelimit.py     simple rate limits
-  api.py           FastAPI: /health /chat /reset /admin/appointments
-tests/             run with: uv run pytest   (no API key needed)
-docs/test_chat.html  a plain test page for the API
+## Run locally
+
+Use Python 3.12 and run commands from the extracted folder. The Windows preview launcher always forces demo verification. For manual setup on Windows, use `.venv\Scripts\python.exe` in place of `.venv/bin/python` below.
+
+```sh
+python3.12 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python run.py
 ```
 
-## Set up (in your existing aurora-derma-agent project)
+Open [the clinic](http://127.0.0.1:8000/) through the server. Opening the HTML file alone cannot run the backend. See START-HERE.txt for a walkthrough. Local test data survives restart. To start with a fresh preview, stop the server and move the demo data folder to a private backup location.
 
-1. Copy `src\aurora_derma\*` into your project's `src\aurora_derma\` (replace what is there), `tests\*` into `tests\`,
-   and `docs\test_chat.html` into `docs\`.
-2. Put the latest `aurora_clinic_overview.md` and `aurora_clinic_structured_data.json` in `knowledge_base\`.
-3. Add these lines to `.env` (see `.env.example`). Keep `CHATBOT_API_KEY` empty while testing locally:
-   `OTP_MODE=demo`, `OTP_SECRET=...`, `ADMIN_KEY=...`
-4. Add `data/` to `.gitignore` (the database and search index live there).
-5. Optional clean-up: `uv remove langchain-community` (no longer used).
+## Optional features
 
-## Run the tests
+- **Staff viewer** — Copy `.env.example` to `.env`, set a new random ADMIN_KEY and start with `python run.py` inside the activated environment. Open [staff appointments](http://127.0.0.1:8000/staff) and enter that key. The API denies access if the key is blank. The staff page lists appointments and supports CSV export. Keep exports private.
+- **AI** — Install `python -m pip install -r requirements-ai.txt`, set ASSISTANT_MODE=openai and OPENAI_API_KEY in the local environment, then run `python run.py`. Leave OTP_MODE=demo for demonstrations. The index is cached by content and embedding model. Wait for knowledge_ready at /health before asking AI questions. The appointment buttons work independently of model availability. Chat and embedding calls can incur charges. General chat text and clinic material can be processed externally. Use fictional data. Do not put confidential details into free text.
+- **SMS transport** — For an authorised test number, set OTP_MODE=sms in AI mode, an absolute DATA_DIR on a persistent volume, a random OTP_SECRET of at least 32 characters, TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM. Generate secrets separately with `python -c "import secrets; print(secrets.token_urlsafe(32))"`. Verify sender, country, template and consent requirements with the provider first. The implementation sends OTPs through Twilio. Provider acceptance does not guarantee delivery. This is not an appointment notification service. Use a dedicated test environment. Preview and SMS use separate database filenames. Keep SMS mode off on the sample website until you replace its demo copy.
+- **Private keys** — Do not place secret keys in the JavaScript or HTML. Leave CHATBOT_API_KEY blank locally. If configured, a trusted proxy must supply x-api-key when forwarding requests. Restrict browser origins to intended domains. Run a single worker. Keep the local launcher private. For a hosted fictional demo follow DEPLOY.md and use a dedicated service with isolated storage. Do not use this demo with real patient data.
+- **Storage** — Demo uses data/aurora.db. SMS uses DATA_DIR/appointments.db. In an activated shell set PYTHONPATH to src. Run `python -m aurora_derma.backup /private/path/new-snapshot.db` using an existing private directory. The snapshot includes sensitive session data. Protect it and test restoration on a separate machine. Restoring requires a stopped server and a clean data directory without old SQLite sidecar files. Do not restore demo data to SMS mode. Plan encrypted backups, expiry, access controls and recovery before any deployment.
 
-```powershell
-uv run pytest
-```
+## What enforces a booking
 
-They cover slots, double booking (20 threads, one winner), cancel/reschedule, OTP (hashing, expiry, 5 tries,
-cooldown, hourly limit), the rule that nothing changes without verification, emergencies, and whole chat turns.
+The language model can query the knowledge base, fees and availability or request a guided flow. It has no database write tools. The server asks for details separately and returns a review token. The widget sends that token to /confirm and uses /verify for the six-digit code. A fresh approval and verification are required for each change. A second visit on one day needs another explicit confirmation. The appointment and receipt commit together. Retrying the final request with the same token while the receipt is current returns the recorded outcome. Starting another conversation or resetting clears that session state. Keep your booking ID.
 
-## Run the server
+Only the database on this server is checked. Appointments entered elsewhere are invisible. Staff must reconcile calendars before relying on availability. The sample does not include WhatsApp, phone calling, appointment reminders, two-way calendar sync or multi-clinic hosting.
 
-```powershell
-uv run uvicorn aurora_derma.api:app --reload
-```
+## Test and evaluate
 
-Open http://127.0.0.1:8000/docs to try it, or open `docs/test_chat.html` in your browser. The first seconds after
-start the search index is still building: `/health` shows `knowledge_ready: true` when it is done.
+In a fresh virtual environment, install requirements-ai.txt and pytest, then run `python -m pytest -q` from the project root. Without AI dependencies the optional integration test skips. Tests use temporary databases, simulated model and SMS responses and local test embeddings. The original tests have been adapted for the separate verification endpoint, stricter claim rules and explicit test clock.
 
-Try it from PowerShell:
+For optional retrieval evaluation set PYTHONPATH to src, install AI dependencies and run `python -m aurora_derma.benchmark`. Add `--live` only if you want paid API calls for 200 synthetic multilingual queries. The benchmark checks keyword retrieval, not response correctness. Review real answers with the clinic. The API returns Server-Timing and logs model token counts without prompt content. Check provider billing for actual costs.
 
-```powershell
-$base = "http://127.0.0.1:8000"
-Invoke-RestMethod "$base/health"
-$body = @{ message = "What are your timings on Saturday?" } | ConvertTo-Json
-$r = Invoke-RestMethod -Uri "$base/chat" -Method Post -Body $body -ContentType "application/json"
-$r.answer
-$body = @{ message = "I want to book a first visit"; session_id = $r.session_id } | ConvertTo-Json
-(Invoke-RestMethod -Uri "$base/chat" -Method Post -Body $body -ContentType "application/json").answer
-```
+## Before any real clinic trial
 
-## How verification works
-
-- The server creates the session id. The browser only sends it back. An id the server did not issue is ignored.
-- When the patient says yes to a booking, the model calls `send_otp`. In demo mode the code is `123456` and the bot says
-  so. In sms mode the code goes by SMS and the model never sees it.
-- The patient types the 6 digits. `chat_service.py` checks them in Python and the digits are never stored in the history.
-- Only then can `book_slot`, `cancel_booking` and `reschedule_booking` run, and they always use the verified number.
-  The model has no way to pass a different phone number.
-- Verification lasts 30 minutes. A different number needs a new code.
-
-## Going live with real SMS
-
-1. Pick a provider and finish its registration (in India this usually involves DLT registration; start early).
-2. Write a function `send(phone, text)` for the provider that raises an exception on failure.
-3. Register it at startup: `from aurora_derma import otp; otp.register_sms_sender(send)`.
-4. Set `OTP_MODE=sms` and a long random `OTP_SECRET`. The server refuses to start in sms mode with the default secret.
-
-## Deploy on Render
-
-| Field | Value |
-| --- | --- |
-| Build command | `pip install -r requirements.txt` |
-| Start command | `uvicorn aurora_derma.api:app --host 0.0.0.0 --port $PORT` |
-| Health check path | `/health` |
-| Environment | `PYTHONPATH=src`, `OPENAI_API_KEY`, `CHATBOT_API_KEY`, `ADMIN_KEY`, `OTP_MODE`, `OTP_SECRET`, `ALLOWED_ORIGINS=https://stone-crest.github.io` |
-
-Create requirements first: `uv export --no-hashes --no-dev --no-emit-project -o requirements.txt`
-Using `PYTHONPATH=src` means Render does not need to install the package itself.
-
-## Known limits (demo level)
-
-- SQLite lives on the server's disk. Render's free tier wipes it on restart, so bookings and sessions reset.
-  Moving to Supabase Postgres is the next step for a real clinic.
-- One server process only (the rate limits and session locks are in memory).
-- Demo OTP is not security. Do not show it to a real patient.
-- No reminders, confirmation messages or clinic notifications yet.
+Replace the fictional site and knowledge files, including annual holidays, fee rules, phone and address. Schedule and test backups. Validate staff authentication, secure transport, provider settings, privacy notices, access logs, retention, human escalation and clinical wording. Sessions expire after 24 hours of inactivity. The browser keeps chat in memory and resets after 15 idle minutes. Appointments persist until managed by the operator. Data files are not encrypted by this application. Rate limits and locks are process-local. Use an authenticated gateway and independent privacy and safety review. Automated emergency detection is a limited language filter and can miss or misclassify messages. This tool is for administrative support only.

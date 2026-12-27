@@ -1,9 +1,15 @@
 """Emergency detection and output checks. No API key needed."""
+
 import os
 import tempfile
 
 from aurora_derma.db import get_conn, init_db
-from aurora_derma.guardrails import (EMERGENCY_MESSAGE, has_unverified_claim, emergency_check, mentions_prescribing)
+from aurora_derma.guardrails import (
+    EMERGENCY_MESSAGE,
+    emergency_check,
+    has_unverified_claim,
+    mentions_prescribing,
+)
 
 
 def test_emergencies_are_caught():
@@ -55,5 +61,7 @@ def test_unverified_claims():
     assert not has_unverified_claim("Your booking has been cancelled", {"cancelled"}, db)
     assert not has_unverified_claim("Shall I confirm the booking for 5 PM?", set(), db)
     with get_conn(db) as conn:
-        conn.execute("INSERT INTO appointments VALUES ('AUR-AAAAAAAA','verma','2026-11-04','17:30','18:00','R S','9876543210','first_visit','acne','booked','x')")
-    assert not has_unverified_claim("Your appointment AUR-AAAAAAAA is booked for Wednesday", set(), db)
+        conn.execute(
+            "INSERT INTO appointments VALUES ('AUR-AAAAAAAA','verma','2026-11-04','17:30','18:00','R S','9876543210','first_visit','acne','booked','x')"
+        )
+    assert has_unverified_claim("Your appointment AUR-AAAAAAAA is booked for Wednesday", set(), db)

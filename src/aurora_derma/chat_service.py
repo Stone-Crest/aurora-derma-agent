@@ -1,108 +1,125 @@
-"""One chat turn, start to finish. The agent (the model with tools) is passed in, so this file has no LLM
-dependency and can be tested with a fake agent.
+"""Chat is separated from consent and verification. Model calls have no write tools."""
 
-Order of work for each message:
-  1. rate limits and session lookup (the server creates the session id, never trusts one it did not issue)
-  2. emergency check  -> fixed safety message, the model is not called
-  3. a 6-digit code while a code is pending -> verified in Python, the code never reaches the model
-  4. otherwise the agent answers, then the output guardrails check the answer
-  5. the conversation is saved on the server"""
 import re
 import threading
+import unicodedata
 
 from . import config, ratelimit
-from .actions import verify_code_action
+from . import workflow as wf
 from .clinic import CLINIC_PHONE, mask_phone, now_ist
 from .guardrails import apply_output_checks, emergency_check
 from .sessions import create_session, load_session, save_session
 
-VERIFIED_NOTE = "My mobile number has just been verified. Please continue with my request."
-CODE_ENTERED_NOTE = "[Verification code entered]"
 FALLBACK_MESSAGE = (
-    "I'm having trouble responding right now. Please try again in a moment, "
-    f"or call the clinic on {CLINIC_PHONE}."
+    "I'm having trouble responding right now. Please try again in a moment, or call the clinic on "
+    + CLINIC_PHONE
+    + "."
 )
-CODE_RE = re.compile(r"(?:(?:my\s+)?(?:otp|code)\s*(?:is|:)?\s*)?(\d{6})", re.IGNORECASE)
+CODE_WARNING = "For privacy, enter codes only in the verification field. Do not send codes in chat."
+_LOCKS = [threading.Lock() for _ in range(64)]
 
 
 class RateLimited(Exception):
     pass
 
 
-_LOCKS = [threading.Lock() for _ in range(64)]
+def _lock_for(sid):
+    return _LOCKS[hash(sid) % len(_LOCKS)]
 
 
-def _lock_for(session_id):
-    return _LOCKS[hash(session_id) % len(_LOCKS)]
+def sensitive(text):
+    text = unicodedata.normalize("NFKC", text)
+    text = re.sub(r"\b\d{4}-\d\d-\d\d\b", "", text)
+    return bool(re.search(r"\d(?:[ .\-]?\d){5,}|(?:otp|code|ओटीपी)\D{0,12}\d", text, re.I))
 
 
-def _extract_code(message):
-    m = CODE_RE.fullmatch(message.strip())
-    return m.group(1) if m else None
+def response(s, answer, now):
+    verified = s.is_verified(now)
+    f = s.flow
+    step = f.get("step", "chat")
+    return dict(
+        answer=answer,
+        session_id=s.id,
+        verified=verified,
+        phone_masked=mask_phone(s.verified_phone) if verified else None,
+        step=step,
+        choices=f.get("choices", []),
+        token=f.get("token") if step in ("review", "otp", "second") else None,
+        demo_code=config.DEMO_OTP_CODE if step == "otp" and config.OTP_MODE == "demo" else None,
+    )
 
 
-def _code_failure_message(result):
-    reason = result.get("reason")
-    if reason == "wrong_code":
-        left = result.get("attempts_left", 0)
-        return f"That code isn't correct. You have {left} attempt{'s' if left != 1 else ''} left. Please check it and type it again."
-    return "That code is no longer valid. Would you like me to send a new one?"
+def _limit(ip, sid):
+    if ip and not ratelimit.chat_limiter.allow("chat-ip:" + ip, config.CHAT_PER_IP_PER_MINUTE, 60):
+        raise RateLimited
+    if sid and not ratelimit.chat_limiter.allow(
+        "chat-session:" + sid, config.CHAT_PER_SESSION_PER_MINUTE, 60
+    ):
+        raise RateLimited
 
 
-def _remember(session, user_text, answer):
-    session.history += [{"role": "user", "content": user_text}, {"role": "assistant", "content": answer}]
-
-
-def _ask_agent(session, question, agent_fn, now, db_path):
+def _process(s, message, agent_fn, now, path):
+    if wf.expired(s, now):
+        wf.discard(s)
+    if message == wf.STOP:
+        wf.discard(s)
+        return "Request cleared. Existing appointments are unchanged."
+    if s.flow.get("step") == "receipt":
+        wf.discard(s)
+    is_reference = s.flow.get("step") == "id" and re.fullmatch(r"AUR-[0-9a-fA-F]{8}", message, re.I)
+    if sensitive(message) and s.flow.get("step") != "phone" and not is_reference:
+        return CODE_WARNING
+    if s.flow:
+        return wf.advance(s, message, now, path)
+    op = wf.START.get(message)
+    if op:
+        return wf.begin(s, op, now)
     try:
-        result = agent_fn(question, list(session.history[-config.MAX_HISTORY_MESSAGES:]), session, now)
-        answer = apply_output_checks(result.answer, question, result.actions, db_path)
-    except Exception as e:
-        print(f"Agent failed: {e!r}")
+        result = agent_fn(message, list(s.history[-config.MAX_HISTORY_MESSAGES :]), s, now)
+        if result.intent in ("book", "move", "cancel"):
+            return wf.begin(s, result.intent, now)
+        answer = apply_output_checks(result.answer, message, set(), path)
+    except Exception as exc:
+        print("Assistant unavailable:", type(exc).__name__)
         answer = FALLBACK_MESSAGE
-    _remember(session, question, answer)
+    s.history += [{"role": "user", "content": message}, {"role": "assistant", "content": answer}]
     return answer
-
-
-def _process(session, message, agent_fn, now, db_path):
-    alert = emergency_check(message)
-    if alert:
-        _remember(session, message, alert)
-        return alert
-
-    code = _extract_code(message) if session.pending_phone else None
-    if code:
-        result = verify_code_action(session, code, now, db_path)
-        if result.get("verified"):
-            return _ask_agent(session, VERIFIED_NOTE, agent_fn, now, db_path)
-        reply = _code_failure_message(result)
-        _remember(session, CODE_ENTERED_NOTE, reply)          # the digits are never stored
-        return reply
-
-    return _ask_agent(session, message, agent_fn, now, db_path)
 
 
 def handle_chat(message, session_id, ip, agent_fn, now=None, db_path=None):
     now = now or now_ist()
-    message = " ".join(str(message or "").split())[:config.MAX_MESSAGE_CHARS]
-    if not message:
+    raw = " ".join(str(message or "").split())
+    if not raw:
         raise ValueError("Message is empty.")
+    alert = emergency_check(raw)
+    if alert:
+        # No dependency on the model, retrieval, database or rate limiter.
+        return dict(
+            answer=alert, session_id=session_id or "", verified=False, phone_masked=None, step="alert"
+        )
+    _limit(ip, None)
+    s = load_session(session_id, db_path, now) if session_id else None
+    if s is None:
+        s = create_session(now, db_path)
+    _limit(None, s.id)
+    with _lock_for(s.id):
+        s = load_session(s.id, db_path, now)
+        if not s:
+            raise ValueError("Session expired.")
+        s.ip = ip
+        msg = raw[: config.MAX_MESSAGE_CHARS]
+        answer = _process(s, msg, agent_fn, now, db_path)
+        save_session(s, now, db_path)
+        return response(s, answer, now)
 
-    if ip and not ratelimit.chat_limiter.allow(f"chat-ip:{ip}", config.CHAT_PER_IP_PER_MINUTE, 60):
-        raise RateLimited("Too many messages from this address.")
 
-    session = load_session(session_id, db_path) if session_id else None
-    if session is None:                                       # unknown or missing id: issue a fresh one
-        session = create_session(now, db_path)
-    if not ratelimit.chat_limiter.allow(f"chat-session:{session.id}", config.CHAT_PER_SESSION_PER_MINUTE, 60):
-        raise RateLimited("Too many messages in this chat.")
-
-    with _lock_for(session.id):
-        session = load_session(session.id, db_path) or session   # re-read inside the lock
-        session.ip = ip
-        answer = _process(session, message, agent_fn, now, db_path)
-        save_session(session, now, db_path)
-
-    verified = session.is_verified(now)
-    return {"answer": answer, "session_id": session.id, "verified": verified,
-            "phone_masked": mask_phone(session.verified_phone) if verified else None}
+def decide(sid, token, code, ip, now=None, db_path=None):
+    _limit(ip, sid)
+    with _lock_for(sid):
+        now = now or now_ist()
+        s = load_session(sid, db_path, now)
+        if not s:
+            raise ValueError("Session expired. Start a new chat.")
+        s.ip = ip
+        answer = wf.authorize(s, token, code, now, db_path)
+        return response(s, answer, now)

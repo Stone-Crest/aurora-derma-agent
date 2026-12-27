@@ -1,8 +1,12 @@
 """The agent loop: the model decides which tools to call, Python runs them, the results go back to the model."""
+
 import json
+import logging
 import threading
+from typing import Literal
 
 from langchain_core.messages import AIMessage, HumanMessage, SystemMessage, ToolMessage
+from langchain_core.tools import tool
 from langchain_openai import ChatOpenAI
 
 from . import config
@@ -10,6 +14,13 @@ from .clinic import CLINIC_PHONE, now_ist, reset_clock, set_clock
 from .prompts import build_system_prompt
 from .runtime import AgentResult, current_session
 from .tools import TOOLS, TOOLS_BY_NAME
+
+
+@tool
+def start_request(operation: Literal["book", "move", "cancel"]) -> dict:
+    """Open a guided appointment flow. Never writes a booking or sends a code."""
+    return {"operation": operation}
+
 
 MAX_TOOL_ROUNDS = 6
 FALLBACK_MESSAGE = (
@@ -25,7 +36,9 @@ def _get_llm():
     global _llm
     with _llm_lock:
         if _llm is None:
-            _llm = ChatOpenAI(model=config.CHAT_MODEL, timeout=60, max_retries=1).bind_tools(TOOLS)
+            _llm = ChatOpenAI(model=config.CHAT_MODEL, timeout=12, max_retries=0).bind_tools(
+                [*TOOLS, start_request]
+            )
         return _llm
 
 
@@ -60,21 +73,14 @@ def run_tool(call):
         return {"error": f"Unknown tool '{call['name']}'."}
     try:
         result = fn.invoke(call["args"])
-    except ValueError as e:                      # bad input (also covers argument validation errors)
-        return {"error": str(e)}
+    except ValueError:  # bad input (also covers argument validation errors)
+        return {"error": "Invalid input. Please check the requested date, visit and doctor."}
     except Exception as e:
-        print(f"Tool {call['name']} failed: {e!r}")
-        return {"error": "That didn't work because of a system problem. Offer to try again or give the clinic phone number."}
+        print(f"Tool {call['name']} failed: {type(e).__name__}")
+        return {
+            "error": "That didn't work because of a system problem. Offer to try again or give the clinic phone number."
+        }
     return result if isinstance(result, dict) else {"result": result}
-
-
-def record_action(result, actions):
-    if result.get("booked"):
-        actions.add("booked")
-    if result.get("rescheduled"):
-        actions.add("rescheduled")
-    if result.get("cancelled"):
-        actions.add("cancelled")
 
 
 def run_agent(question, history, session, now=None):
@@ -102,8 +108,12 @@ def _run(question, history, session):
         try:
             response = _get_llm().invoke(messages)
         except Exception as e:
-            print(f"LLM call failed: {e!r}")
+            print(f"LLM call failed: {type(e).__name__}")
             return AgentResult(FALLBACK_MESSAGE, actions, trace)
+        usage = getattr(response, "usage_metadata", None) or {}
+        logging.getLogger("uvicorn.error").info(
+            "AI tokens in=%s out=%s", usage.get("input_tokens"), usage.get("output_tokens")
+        )
         messages.append(response)
 
         if not response.tool_calls:
@@ -111,10 +121,17 @@ def _run(question, history, session):
             return AgentResult(answer, actions, trace)
 
         for call in response.tool_calls:
+            if call["name"] == "start_request":
+                return AgentResult("", intent=call["args"].get("operation"))
             result = run_tool(call)
-            record_action(result, actions)
             trace.append({"tool": call["name"], "args": call["args"], "result": result})
-            messages.append(ToolMessage(content=json.dumps(result, ensure_ascii=False), tool_call_id=call["id"]))
+            messages.append(
+                ToolMessage(content=json.dumps(result, ensure_ascii=False), tool_call_id=call["id"])
+            )
 
-    return AgentResult("Sorry, that took longer than expected. Could you say that again, "
-                       f"or call the clinic on {CLINIC_PHONE}?", actions, trace)
+    return AgentResult(
+        "Sorry, that took longer than expected. Could you say that again, "
+        f"or call the clinic on {CLINIC_PHONE}?",
+        actions,
+        trace,
+    )

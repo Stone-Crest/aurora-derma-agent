@@ -1,0 +1,24 @@
+STONECREST  /  AURORA SKIN & HAIR CLINIC
+Client preview   |   Version 0.2.1
+
+For GitHub Pages and Render, start with DEPLOY.md.
+
+1. Extract the entire ZIP. Do not run it from inside the ZIP.
+2. Install Python 3.12 if needed. On Windows, double-click Start-Demo.bat.
+   The launcher creates an isolated environment and installs the preview
+   dependencies. Internet access is needed for installation.
+3. Open http://127.0.0.1:8000/ if the browser does not open automatically.
+4. Try Fees, Timings and Book an appointment. Choose a visit, doctor, date
+   and time. Use a fictional name and reason and the sample 9876543210.
+   Check the summary, select Confirm & verify and enter the sample code.
+5. Save the AUR- reference. Use Reschedule or Cancel appointment to try
+   another action with the same number. Wait 45 seconds between code requests.
+6. Stop the server with Ctrl+C.
+
+This preview uses scripted replies, simulated OTPs and a real local booking
+database. No model account or SMS subscription is needed. It is a fictional
+demonstration. Do not enter real patient details or use it for medical care.
+The preview saves test appointments on this computer. Do not redistribute
+the working directory after running it. Share only the original clean ZIP.
+
+For macOS, Linux, live AI configuration and verification, see README.md.

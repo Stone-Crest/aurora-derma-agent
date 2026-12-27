@@ -24,7 +24,6 @@
 <body>
 <h2>Aurora Skin &amp; Hair Clinic: bookings</h2>
 <div class="bar">
-  <label>Server <input id="api" type="text" value="http://127.0.0.1:8000" size="28"></label>
   <label>Admin key <input id="key" type="password" size="22" autocomplete="off"></label>
   <label>From <input id="from" type="date"></label>
   <label>To <input id="to" type="date"></label>
@@ -74,15 +73,16 @@
   }
 
   function csvText() {
-    const esc = (v) => '"' + String(v ?? "").replace(/"/g, '""') + '"';
+    const esc = (v) => '"' + String(v ?? "").replace(/^(?=\s*[+=@-])/, "'").replace(/"/g, '""') + '"';
     return [columns.join(",")].concat(rows.map((r) => columns.map((c) => esc(r[c])).join(","))).join("\n");
   }
 
   $("load").addEventListener("click", async () => {
     const params = new URLSearchParams({ date: $("from").value, to: $("to").value, include_cancelled: $("cancelled").checked });
+    rows = []; render(); $("csv").disabled = true;
     $("msg").textContent = "Loading...";
     try {
-      const res = await fetch($("api").value + "/admin/appointments?" + params, { headers: { "x-admin-key": $("key").value } });
+      const res = await fetch("/admin/appointments?" + params, { headers: { "x-admin-key": $("key").value } });
       const data = await res.json();
       if (!res.ok) { $("msg").textContent = data.detail || "Something went wrong."; rows = []; render(); return; }
       rows = data.appointments;

@@ -1,10 +1,25 @@
 """Which times are free. Python decides this, never the model."""
+
 from contextlib import closing
 from datetime import datetime, time, timedelta
 
-from .clinic import (DOCTORS, HOLIDAYS, IST, MAX_DAYS_AHEAD, MIN_NOTICE, SLOT_MINUTES, SLOT_STEP_MINUTES,
-                     VISIT_TYPES, WEEKDAYS, fmt_hhmm, now_ist, parse_date, resolve_doctor, to_minutes,
-                     working_days)
+from .clinic import (
+    DOCTORS,
+    HOLIDAYS,
+    IST,
+    MAX_DAYS_AHEAD,
+    MIN_NOTICE,
+    SLOT_MINUTES,
+    SLOT_STEP_MINUTES,
+    VISIT_TYPES,
+    WEEKDAYS,
+    fmt_hhmm,
+    now_ist,
+    parse_date,
+    resolve_doctor,
+    to_minutes,
+    working_days,
+)
 from .db import get_conn
 
 
@@ -38,7 +53,7 @@ def free_slots(conn, doctor_id, day, visit_type, now, exclude_id=None):
     slots = []
     for start_s, end_s in DOCTORS[doctor_id]["working_hours"][WEEKDAYS[day.weekday()]]:
         start, end = to_minutes(start_s), to_minutes(end_s)
-        for t in range(start, end - length + 1, SLOT_STEP_MINUTES):   # last slot ends at session close
+        for t in range(start, end - length + 1, SLOT_STEP_MINUTES):  # last slot ends at session close
             if datetime.combine(day, time(t // 60, t % 60), tzinfo=IST) < earliest:
                 continue
             if any(t < b_end and b_start < t + length for b_start, b_end in taken):
@@ -55,8 +70,13 @@ def find_next_available(conn, start_day, visit_type, doctor_ids, now):
             for d in doctor_ids:
                 slots = free_slots(conn, d, day, visit_type, now)
                 if slots:
-                    return {"date": day.isoformat(), "weekday": day.strftime("%A"),
-                            "doctor_id": d, "doctor_name": DOCTORS[d]["name"], "first_slots": slots[:5]}
+                    return {
+                        "date": day.isoformat(),
+                        "weekday": day.strftime("%A"),
+                        "doctor_id": d,
+                        "doctor_name": DOCTORS[d]["name"],
+                        "first_slots": slots[:5],
+                    }
         day += timedelta(days=1)
     return None
 
@@ -73,13 +93,22 @@ def check_availability_core(date_str, visit_type, doctor=None, now=None, db_path
     with closing(get_conn(db_path)) as conn:
         problem = date_problem(day, now.date())
         if problem is None and doctor_id and not DOCTORS[doctor_id]["working_hours"][WEEKDAYS[day.weekday()]]:
-            problem = ("doctor_not_working",
-                       f"{DOCTORS[doctor_id]['name']} does not see patients on {day:%A}s. "
-                       f"Working days: {', '.join(working_days(doctor_id))}.")
+            problem = (
+                "doctor_not_working",
+                f"{DOCTORS[doctor_id]['name']} does not see patients on {day:%A}s. "
+                f"Working days: {', '.join(working_days(doctor_id))}.",
+            )
         if problem:
             reason, message = problem
-            return {**base, "available": False, "reason": reason, "message": message,
-                    "next_available": find_next_available(conn, day + timedelta(days=1), visit_type, doctor_ids, now)}
+            return {
+                **base,
+                "available": False,
+                "reason": reason,
+                "message": message,
+                "next_available": find_next_available(
+                    conn, day + timedelta(days=1), visit_type, doctor_ids, now
+                ),
+            }
 
         results = []
         for d in doctor_ids:
@@ -89,8 +118,14 @@ def check_availability_core(date_str, visit_type, doctor=None, now=None, db_path
 
         if not results:
             reason = "no_slots_left_today" if day == now.date() else "fully_booked"
-            return {**base, "available": False, "reason": reason,
-                    "message": "No free slots on that day.",
-                    "next_available": find_next_available(conn, day + timedelta(days=1), visit_type, doctor_ids, now)}
+            return {
+                **base,
+                "available": False,
+                "reason": reason,
+                "message": "No free slots on that day.",
+                "next_available": find_next_available(
+                    conn, day + timedelta(days=1), visit_type, doctor_ids, now
+                ),
+            }
 
     return {**base, "available": True, "doctors": results}

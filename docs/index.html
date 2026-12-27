@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Aurora Skin &amp; Hair Clinic, Indore (demo)</title>
-<meta name="description" content="Demo website for a dermatology clinic with an AI assistant that answers questions and books appointments.">
+<meta name="description" content="Demo website for a dermatology clinic with a clinic assistant that answers questions and books appointments.">
 <style>
   :root { --accent: #1a6b5a; --accent-dark: #124c40; --ink: #1c1c1c; --muted: #5a6068; --line: #dde1e5; --soft: #f3f7f6; }
   * { box-sizing: border-box; }
@@ -56,7 +56,7 @@
 </style>
 </head>
 <body>
-<div class="demo-bar">Demo website with fictional clinic details, built by StoneCrest to show an AI booking assistant.</div>
+<div class="demo-bar">StoneCrest · Fictional clinic demo. Use sample details only. Local preview uses scripted replies and simulated verification.</div>
 
 <header class="site">
   <div class="wrap bar">
@@ -68,7 +68,7 @@
       <a href="#visit">Visit us</a>
       <a href="#faq">FAQ</a>
     </nav>
-    <button class="btn" type="button" data-chat-send="I want to book an appointment">Book appointment</button>
+    <button class="btn" type="button" data-chat-send="Book an appointment">Book appointment</button>
   </div>
 </header>
 
@@ -76,9 +76,9 @@
   <div class="hero">
     <div class="wrap">
       <h1>Skin and hair care in Vijay Nagar, Indore</h1>
-      <p>Consultations for acne, pigmentation, hair loss, eczema, fungal infections and more, with two dermatologists. Ask a question or book a time in about a minute with our assistant.</p>
+      <p>Consultations for acne, pigmentation, hair loss, eczema, fungal infections and more, with two dermatologists. Ask about fees, see available times or book an appointment.</p>
       <div class="actions">
-        <button class="btn" type="button" data-chat-send="I want to book an appointment">Book an appointment</button>
+        <button class="btn" type="button" data-chat-send="Book an appointment">Book an appointment</button>
         <button class="btn ghost" type="button" data-chat-open>Ask a question</button>
       </div>
     </div>
@@ -91,7 +91,7 @@
       <ol class="steps">
         <li><strong>Tell us what you need</strong><br>Pick a day and whether it is a first visit or a follow-up.</li>
         <li><strong>Choose a time</strong><br>The assistant shows only times that are really free.</li>
-        <li><strong>Confirm your number</strong><br>You get a one-time code, so only you can change your booking.</li>
+        <li><strong>Confirm your number</strong><br>Review the details, then enter the code in the verification field.</li>
       </ol>
     </div>
   </section>
@@ -177,7 +177,7 @@
           <h3>Timings</h3>
           <p>Monday to Friday: 10:00 AM to 2:00 PM and 5:00 PM to 8:00 PM<br>Saturday: 10:00 AM to 2:00 PM<br>Sunday and public holidays: closed</p>
         </div>
-        <div class="card"><h3>Contact</h3><p>Phone / WhatsApp: <a href="tel:+919000000000">+91 90000 00000</a><br>Email: hello@aurora-clinic.example</p></div>
+        <div class="card"><h3>Contact</h3><p>Sample phone: <a title="Fictional demo number">+91 90000 00000</a><br>Email: hello@aurora-clinic.example</p></div>
       </div>
     </div>
   </section>
@@ -186,10 +186,10 @@
     <div class="wrap">
       <h2>Common questions</h2>
       <details><summary>Do I need an appointment?</summary><p>Appointments are recommended. Walk-ins are seen only if a slot is free.</p></details>
-      <details><summary>Can I cancel or change my booking?</summary><p>Yes, free up to 4 hours before the appointment. Ask the assistant, and you will need your booking ID and a one-time code sent to your mobile number.</p></details>
+      <details><summary>Can I cancel or change my booking?</summary><p>Yes, free up to 4 hours before the appointment. Ask the assistant, and you will need your booking ID and the verification code shown in this demo.</p></details>
       <details><summary>What should I bring?</summary><p>Previous prescriptions and reports, and the names of any creams or tablets you use. Come without makeup for a face concern.</p></details>
       <details><summary>Do you treat children?</summary><p>Yes, mainly with Dr. Mehra.</p></details>
-      <details><summary>Is the assistant a doctor?</summary><p>No. It is an AI assistant for questions and bookings. It cannot diagnose or suggest medicines, and the doctor decides every treatment plan.</p></details>
+      <details><summary>Is the assistant a doctor?</summary><p>No. It is a clinic assistant for questions and bookings. It cannot diagnose or suggest medicines, and the doctor decides every treatment plan.</p></details>
       <details><summary>Which payments do you accept?</summary><p>Cash, UPI and debit or credit cards.</p></details>
     </div>
   </section>
@@ -198,15 +198,16 @@
 <footer class="site">
   <div class="wrap">
     <div class="emergency"><strong>Emergency?</strong> Swelling of the lips or face, trouble breathing, or a rash with high fever needs urgent care. Call 112 or go to the nearest hospital. This clinic is not an emergency service.</div>
-    <p>This is a demo website with fictional clinic details, built by StoneCrest as an example of an AI assistant for clinics. Patient details are used only for appointments.</p>
+    <p>This is a demo website with fictional clinic details, built by StoneCrest as an example of an appointment assistant. Test bookings are stored on the server. Do not enter real patient details.</p>
   </div>
 </footer>
 
-<script src="widget.js" defer
-        data-api="https://aurora-derma-agent.onrender.com"
+<script src="widget.js?v=0.2.1" defer
+        data-pages-origin="https://stone-crest.github.io"
+        data-pages-api="https://aurora-derma-agent.onrender.com"
         data-name="Aurora Skin &amp; Hair Clinic"
         data-color="#1a6b5a"
-        data-phone="+91 90000 00000"></script>
+        ></script>
 <script>
   // Buttons on the page open the chat. They look the widget up when clicked, so load order does not matter.
   document.addEventListener("click", function (e) {

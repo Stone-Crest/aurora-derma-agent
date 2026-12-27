@@ -1,4 +1,5 @@
 """The readable view of bookings. No API key needed."""
+
 import contextlib
 import csv
 import io
@@ -17,10 +18,31 @@ NOW = datetime(2026, 11, 2, 9, 0, tzinfo=IST)
 def make_db():
     path = os.path.join(tempfile.mkdtemp(), "t.db")
     init_db(path)
-    book_slot_core("Rahul Sharma", "9876543210", "2026-11-04", "17:30", "first_visit", "verma", "acne", now=NOW, db_path=path)
-    second = book_slot_core("राहुल शर्मा", "9123456780", "2026-11-05", "10:00", "follow_up", "verma",
-                            "hair, \"thinning\"", now=NOW, db_path=path)
-    book_slot_core("Priya Patel", "9000000001", "2026-11-12", "17:00", "online", "verma", "rash", now=NOW, db_path=path)
+    book_slot_core(
+        "Rahul Sharma",
+        "9876543210",
+        "2026-11-04",
+        "17:30",
+        "first_visit",
+        "verma",
+        "acne",
+        now=NOW,
+        db_path=path,
+    )
+    second = book_slot_core(
+        "राहुल शर्मा",
+        "9123456780",
+        "2026-11-05",
+        "10:00",
+        "follow_up",
+        "verma",
+        'hair, "thinning"',
+        now=NOW,
+        db_path=path,
+    )
+    book_slot_core(
+        "Priya Patel", "9000000001", "2026-11-12", "17:00", "online", "verma", "rash", now=NOW, db_path=path
+    )
     cancel_booking_core(second["booking_id"], "9123456780", now=NOW, db_path=path)
     return path
 
@@ -39,7 +61,10 @@ def test_fetch_filters_and_sorts():
     assert everything[0]["doctor"] == "Dr. Ananya Verma" and everything[0]["weekday"] == "Wed"
     assert len(fetch_appointments(date(2026, 11, 5), date(2026, 11, 12), db_path=db)) == 2
     assert len(fetch_appointments(date(2026, 11, 13), db_path=db)) == 0
-    assert [r["status"] for r in fetch_appointments(include_cancelled=False, db_path=db)] == ["booked", "booked"]
+    assert [r["status"] for r in fetch_appointments(include_cancelled=False, db_path=db)] == [
+        "booked",
+        "booked",
+    ]
 
 
 def test_table_is_readable():

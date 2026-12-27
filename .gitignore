@@ -17,3 +17,11 @@ data/
 *.ipynb
 test_transcript.txt
 notes/
+
+.preview/
+.pytest_cache/
+.ruff_cache/
+*.csv
+*.db-*
+.env.*
+!.env.example
